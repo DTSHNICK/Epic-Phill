@@ -44,9 +44,16 @@ jobs:
             --notes "Автоматична збірка з коміту ${{ github.sha }}" \
             --latest
 
-  # Ставить APK на емулятор Android 16 і натискає кнопку та віджет, як це робила б людина
+  # Ставить APK на емулятор і натискає кнопку та віджет, як це робила б людина.
+  # На google_apis є справжній YouTube Music, на default його замінює ci/fakemusic
   emulator:
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: google_apis, api: 36, branch: screenshots }
+          - { target: default, api: 35, branch: screenshots-fake-music }
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -70,8 +77,8 @@ jobs:
 
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
-          target: google_apis
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_6
           script: python3 ci/smoke.py epic-moment.apk tone.mp3 fakemusic.apk
@@ -81,9 +88,9 @@ jobs:
         if: always()
         run: |
           cd shots
-          git init -q -b screenshots
+          git init -q -b "${{ matrix.branch }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -q -m "Знімки екрана зі збірки ${{ github.run_number }}"
-          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${{ matrix.branch }}"

@@ -146,7 +146,11 @@ time.sleep(2)
 assert not playing(), "другий дотик не зупинив уривок"
 
 # YouTube Music: спершу без доступу, потім з ним
-adb("install", "-r", fake)
+YTM = "com.google.android.apps.youtube.music"
+real = "package:" in adb("shell", "pm", "path", YTM, check=False)
+print("YouTube Music:", "справжній" if real else "несправжній")
+if not real:
+    adb("install", "-r", fake)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 time.sleep(2)
 adb("shell", "input", "swipe", "500", "600", "500", "2200")
@@ -161,12 +165,21 @@ adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 time.sleep(2)
 shot("8-youtube-ready")
 adb("logcat", "-c")
-tap("^Зіграти епічний уривок$")
-expect_youtube("button", opens=True)
-adb("shell", "input", "keyevent", "HOME")
-time.sleep(2)
-tap("^Зіграти епічний уривок$")
-expect_youtube("widget", opens=False)
+if real:
+    # Без облікового запису пісня може не заграти, тож тут лише дивимося, що відбувається
+    tap("^Зіграти епічний уривок$")
+    for i in range(4):
+        time.sleep(8)
+        shot(f"9-youtube-real-{i}")
+    print(adb("shell", "dumpsys", "media_session"))
+    print(adb("logcat", "-d", "-s", "ActivityTaskManager:I"))
+else:
+    tap("^Зіграти епічний уривок$")
+    expect_youtube("button", opens=True)
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(2)
+    tap("^Зіграти епічний уривок$")
+    expect_youtube("widget", opens=False)
 
 crashes = adb("logcat", "-d", "-b", "crash")
 assert APP not in crashes, crashes
