@@ -13,8 +13,11 @@ class Store(private val context: Context) {
     val track = File(context.filesDir, "track")
     val name: String get() = prefs.getString("name", null).orEmpty()
 
+    /** Чи вміє ця збірка керувати YouTube Music. */
+    val hasYouTube = context.resources.getBoolean(R.bool.has_youtube)
+
     var source: Source
-        get() = if (prefs.getString("source", null) == Source.YOUTUBE.name) Source.YOUTUBE else Source.FILE
+        get() = if (hasYouTube && prefs.getString("source", null) == Source.YOUTUBE.name) Source.YOUTUBE else Source.FILE
         set(value) = prefs.edit().putString("source", value.name).apply()
 
     /** Що шукати в YouTube Music: назва пісні або посилання на неї. */

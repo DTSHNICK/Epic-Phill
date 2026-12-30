@@ -26,8 +26,9 @@ jobs:
       - name: Тести і збірка
         run: |
           chmod +x gradlew
-          ./gradlew testReleaseUnitTest :app:assembleRelease :fakemusic:assembleDebug --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk epic-moment.apk
+          ./gradlew testBrowserReleaseUnitTest :app:assembleRelease :fakemusic:assembleDebug --no-daemon
+          cp app/build/outputs/apk/browser/release/app-browser-release.apk epic-moment.apk
+          cp app/build/outputs/apk/youtube/release/app-youtube-release.apk epic-moment-youtube.apk
           cp ci/fakemusic/build/outputs/apk/debug/fakemusic-debug.apk fakemusic.apk
 
       - uses: actions/upload-artifact@v4
@@ -39,9 +40,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" epic-moment.apk \
+          gh release create "v1.0.${{ github.run_number }}" epic-moment.apk epic-moment-youtube.apk \
             --title "Епічний момент 1.0.${{ github.run_number }}" \
-            --notes "Автоматична збірка з коміту ${{ github.sha }}" \
+            --notes "epic-moment.apk ставиться прямо з телефона. epic-moment-youtube.apk ще й керує YouTube Music, його ставте через adb. Коміт ${{ github.sha }}" \
             --latest
 
   # Ставить APK на емулятор і натискає кнопку та віджет, як це робила б людина.
@@ -81,7 +82,7 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_6
-          script: python3 ci/smoke.py epic-moment.apk tone.mp3 fakemusic.apk
+          script: python3 ci/smoke.py epic-moment.apk epic-moment-youtube.apk tone.mp3 fakemusic.apk
 
       # Знімки екрана йдуть в окрему гілку, їх показує README
       - name: Зберегти знімки екрана

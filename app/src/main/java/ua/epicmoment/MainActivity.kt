@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -24,6 +25,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -123,7 +125,16 @@ class MainActivity : Activity() {
 
         return ScrollView(this).apply {
             isFillViewport = true
+            clipToPadding = false
             addView(column)
+            // Android 15 і новіші малюють застосунок під системними смугами
+            if (Build.VERSION.SDK_INT >= 35) setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
+                )
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
         }
     }
 
@@ -134,6 +145,7 @@ class MainActivity : Activity() {
         card.addView(LinearLayout(this).apply {
             addView(fileTab, weighted(right = 4))
             addView(youtubeTab, weighted(left = 4))
+            show(this, store.hasYouTube)
         }, params(bottom = 16))
 
         songName = text(17f, R.color.text).apply {

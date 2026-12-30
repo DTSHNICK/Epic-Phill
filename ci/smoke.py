@@ -96,8 +96,9 @@ def expect_passage(what):
     assert abs(took - PASSAGE) < 4, f"{what}: тривалість {took:.1f} с замість {PASSAGE}"
 
 
-apk, song, fake = sys.argv[1:4]
+apk, with_youtube, song, fake = sys.argv[1:5]
 adb("install", "-r", apk)
+assert "SessionAccess" not in adb("shell", "dumpsys", "package", APP), "звичайний APK просить доступ до сповіщень"
 adb("push", song, "/sdcard/Download/tone.mp3")
 adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary", check=False)
 adb("logcat", "-c")
@@ -105,6 +106,7 @@ adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 time.sleep(3)
 shot("1-empty")
+assert not find("^YouTube Music$"), "у звичайному APK видно YouTube Music"
 
 tap("^Вибрати файл$")
 time.sleep(4)
@@ -145,7 +147,8 @@ tap("^СТОП$")
 time.sleep(2)
 assert not playing(), "другий дотик не зупинив уривок"
 
-# YouTube Music: спершу без доступу, потім з ним
+# Збірка з YouTube Music стає поверх звичайної і зберігає пісню та віджет
+adb("install", "-r", with_youtube)
 YTM = "com.google.android.apps.youtube.music"
 real = "package:" in adb("shell", "pm", "path", YTM, check=False)
 print("YouTube Music:", "справжній" if real else "несправжній")

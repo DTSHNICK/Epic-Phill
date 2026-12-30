@@ -7,14 +7,22 @@ val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
 
 android {
     namespace = "ua.epicmoment"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "ua.epicmoment"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1 + runNumber
         versionName = "1.0.$runNumber"
+    }
+
+    // browser: без доступу до сповіщень, інакше Play Protect не дає ставити APK з браузера.
+    // youtube: ще й керує YouTube Music, тому ставиться через adb.
+    flavorDimensions += "source"
+    productFlavors {
+        create("browser") { dimension = "source" }
+        create("youtube") { dimension = "source" }
     }
 
     signingConfigs {
