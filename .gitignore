@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+# Музика ніколи не потрапляє в репозиторій
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.wav
+__pycache__/

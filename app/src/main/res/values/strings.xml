@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Епічний момент</string>
+    <string name="widget_name">Епічна кнопка</string>
+    <string name="widget_description">Один дотик, і грає ваш уривок</string>
+    <string name="channel_name">Уривок грає</string>
+
+    <string name="epic">ЕПІК</string>
+    <string name="stop">СТОП</string>
+    <string name="play_epic">Зіграти епічний уривок</string>
+    <string name="hint_pick">Спершу виберіть пісню зі свого телефона</string>
+    <string name="hint_ready">Натисніть, коли настане момент</string>
+    <string name="hint_playing">Насолоджуйтесь</string>
+
+    <string name="song">Пісня</string>
+    <string name="song_none">Файл ще не вибрано</string>
+    <string name="song_pick">Вибрати файл</string>
+    <string name="song_change">Змінити</string>
+    <string name="song_copying">Копіюю файл…</string>
+    <string name="song_failed">Цей файл не вдалося прочитати як музику</string>
+
+    <string name="passage">Уривок</string>
+    <string name="passage_tip">В альбомній версії In the Air Tonight барабани вступають приблизно на 3:40. Знайдіть це місце на слух.</string>
+    <string name="listen">Слухати</string>
+    <string name="pause">Пауза</string>
+    <string name="start_here">Початок тут</string>
+    <string name="end_here">Кінець тут</string>
+    <string name="start">Початок</string>
+    <string name="end">Кінець</string>
+    <string name="length">Уривок триває %1$s</string>
+    <string name="earlier">%1$s: раніше на %2$s с</string>
+    <string name="later">%1$s: пізніше на %2$s с</string>
+
+    <string name="add_widget">Додати віджет на головний екран</string>
+    <string name="add_widget_manually">Затисніть порожнє місце на головному екрані, відкрийте «Віджети» і знайдіть «Епічний момент»</string>
+    <string name="privacy">Пісня зберігається лише в цьому телефоні. Доступу до інтернету застосунок не має.</string>
+
+    <string name="muted">Гучність медіа на нулі</string>
+    <string name="play_failed">Не вдалося відтворити уривок</string>
+</resources>
