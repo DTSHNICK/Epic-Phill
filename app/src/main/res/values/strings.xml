@@ -8,7 +8,8 @@
     <string name="epic">ЕПІК</string>
     <string name="stop">СТОП</string>
     <string name="play_epic">Зіграти епічний уривок</string>
-    <string name="hint_pick">Спершу виберіть пісню зі свого телефона</string>
+    <string name="hint_pick">Спершу виберіть пісню</string>
+    <string name="hint_access">Лишилося дати доступ, і можна починати</string>
     <string name="hint_ready">Натисніть, коли настане момент</string>
     <string name="hint_playing">Насолоджуйтесь</string>
 
@@ -18,6 +19,19 @@
     <string name="song_change">Змінити</string>
     <string name="song_copying">Копіюю файл…</string>
     <string name="song_failed">Цей файл не вдалося прочитати як музику</string>
+
+    <string name="source_file">Свій файл</string>
+    <string name="source_youtube">YouTube Music</string>
+    <string name="youtube_default" translatable="false">Phil Collins In the Air Tonight</string>
+    <string name="youtube_hint">Назва пісні або посилання на неї</string>
+    <string name="youtube_ok">Першого разу відкриється YouTube Music і знайде пісню. Поки вона там відкрита, далі уривок грає швидше.</string>
+    <string name="youtube_missing">YouTube Music на цьому телефоні не встановлено</string>
+    <string name="youtube_why">Щоб перемотувати й зупиняти YouTube Music, Android вимагає доступу до сповіщень. Самих сповіщень застосунок не читає.</string>
+    <string name="youtube_grant">Дати доступ</string>
+    <string name="youtube_blocked">Якщо перемикач сірий, відкрийте інформацію про застосунок, меню ⋮ і дозвольте обмежені налаштування.</string>
+    <string name="youtube_app_info">Інформація про застосунок</string>
+    <string name="youtube_timeout">YouTube Music не заграв цю пісню. Перевірте назву й інтернет</string>
+    <string name="youtube_refused">YouTube Music не зміг відкрити цю пісню</string>
 
     <string name="passage">Уривок</string>
     <string name="passage_tip">В альбомній версії In the Air Tonight барабани вступають приблизно на 3:40. Знайдіть це місце на слух.</string>
@@ -33,7 +47,7 @@
 
     <string name="add_widget">Додати віджет на головний екран</string>
     <string name="add_widget_manually">Затисніть порожнє місце на головному екрані, відкрийте «Віджети» і знайдіть «Епічний момент»</string>
-    <string name="privacy">Пісня зберігається лише в цьому телефоні. Доступу до інтернету застосунок не має.</string>
+    <string name="privacy">Ваш файл лишається в цьому телефоні. Власного доступу до інтернету застосунок не має.</string>
 
     <string name="muted">Гучність медіа на нулі</string>
     <string name="play_failed">Не вдалося відтворити уривок</string>

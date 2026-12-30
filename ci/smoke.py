@@ -1,4 +1,4 @@
-"""Перевірка на емуляторі: вибір файла, велика кнопка, віджет на головному екрані."""
+"""Перевірка на емуляторі: файл, велика кнопка, віджет і керування YouTube Music (несправжнім)."""
 import os
 import re
 import subprocess
@@ -56,6 +56,24 @@ def playing():
     return "isForeground=true" in adb("shell", "dumpsys", "activity", "services", APP)
 
 
+def expect_youtube(what, opens):
+    """YouTube Music має перейти на 3:40 і стати на паузу в кінці уривка."""
+    until = time.time() + PASSAGE + 25
+    log = ""
+    while time.time() < until and "pause" not in log:
+        time.sleep(1)
+        log = adb("logcat", "-d", "-s", "FakeMusic:I")
+    shot(f"youtube-{what}")
+    print(log)
+    assert ("search" in log) == opens, f"{what}: YouTube Music {'не відкрився' if opens else 'відкрився даремно'}"
+    assert re.findall(r"seek (\d+)", log) == ["220000"], f"{what}: перемотка не та"
+    paused = int(re.search(r"pause (\d+)", log).group(1))
+    assert 236_000 <= paused < 236_800, f"{what}: пауза на {paused}"
+    time.sleep(1)
+    assert not playing(), f"{what}: служба не завершилася"
+    adb("logcat", "-c")
+
+
 def expect_passage(what):
     """Уривок має почати грати і сам зупинитися приблизно через PASSAGE секунд."""
     began = time.time()
@@ -78,7 +96,7 @@ def expect_passage(what):
     assert abs(took - PASSAGE) < 4, f"{what}: тривалість {took:.1f} с замість {PASSAGE}"
 
 
-apk, song = sys.argv[1:3]
+apk, song, fake = sys.argv[1:4]
 adb("install", "-r", apk)
 adb("push", song, "/sdcard/Download/tone.mp3")
 adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary", check=False)
@@ -101,7 +119,7 @@ if not find("^3:40,0$"):
     raise SystemExit("після вибору файла немає уривка з 3:40")
 
 tap("^Зіграти епічний уривок$")
-expect_passage("кнопка")
+expect_passage("button")
 
 adb("shell", "input", "swipe", "500", "1800", "500", "500")
 time.sleep(1)
@@ -118,7 +136,7 @@ adb("shell", "input", "keyevent", "HOME")
 time.sleep(3)
 shot("6-home")
 tap("^Зіграти епічний уривок$")
-expect_passage("віджет")
+expect_passage("widget")
 
 tap("^Зіграти епічний уривок$")
 time.sleep(3)
@@ -126,6 +144,29 @@ assert playing(), "віджет не запустив уривок удруге"
 tap("^СТОП$")
 time.sleep(2)
 assert not playing(), "другий дотик не зупинив уривок"
+
+# YouTube Music: спершу без доступу, потім з ним
+adb("install", "-r", fake)
+adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+time.sleep(2)
+adb("shell", "input", "swipe", "500", "600", "500", "2200")
+tap("^YouTube Music$")
+time.sleep(1)
+shot("7-youtube-access")
+if not find("^Дати доступ$"):
+    raise SystemExit("немає кнопки доступу")
+adb("shell", "input", "keyevent", "HOME")
+adb("shell", "cmd", "notification", "allow_listener", f"{APP}/{APP}.SessionAccess")
+adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+time.sleep(2)
+shot("8-youtube-ready")
+adb("logcat", "-c")
+tap("^Зіграти епічний уривок$")
+expect_youtube("button", opens=True)
+adb("shell", "input", "keyevent", "HOME")
+time.sleep(2)
+tap("^Зіграти епічний уривок$")
+expect_youtube("widget", opens=False)
 
 crashes = adb("logcat", "-d", "-b", "crash")
 assert APP not in crashes, crashes

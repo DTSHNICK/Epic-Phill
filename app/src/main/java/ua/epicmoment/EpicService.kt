@@ -8,40 +8,20 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaPlayer
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.PowerManager
 import android.widget.Toast
 
 /**
- * Грає уривок від початку до кінця. Викликається кнопкою в застосунку або віджетом,
+ * Тримає гру уривка живою, коли застосунок закрито. Викликається кнопкою або віджетом,
  * другий виклик під час гри зупиняє музику.
  */
 class EpicService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private val audio by lazy { getSystemService(AudioManager::class.java) }
-    private var player: MediaPlayer? = null
-    private var focus: AudioFocusRequest? = null
-    private var endMs = 0
-
-    private val tick = object : Runnable {
-        override fun run() {
-            val p = player ?: return
-            val left = endMs - p.currentPosition
-            if (left <= 0) {
-                finish()
-                return
-            }
-            if (left < FADE_MS) (left.toFloat() / FADE_MS).let { p.setVolume(it, it) }
-            handler.postDelayed(this, TICK_MS)
-        }
-    }
+    private var player: EpicPlayer? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,62 +32,29 @@ class EpicService : Service() {
         } else {
             startForeground(1, notification())
         }
-        if (player != null) finish() else play()
+        val store = Store(this)
+        if (player != null || !store.ready) finish() else play(store, intent)
         return START_NOT_STICKY
     }
 
-    private fun play() {
-        val store = Store(this)
-        if (!store.ready) {
-            finish()
-            return
-        }
-        val passage = store.passage
-        endMs = passage.end
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-            .build()
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(attributes)
-            .setOnAudioFocusChangeListener({ change ->
-                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) finish()
-            }, handler)
-            .build()
-        focus = request
-        // Під час дзвінка система відмовляє, тоді мовчимо
-        if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            finish()
-            return
-        }
+    private fun play(store: Store, intent: Intent?) {
+        val audio = getSystemService(AudioManager::class.java)
         if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) toast(R.string.muted)
-
-        val p = MediaPlayer()
-        player = p
-        setPlaying(true)
-        try {
-            p.setAudioAttributes(attributes)
-            p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
-            p.setDataSource(store.track.path)
-            p.setOnPreparedListener { it.seekTo(passage.start.toLong(), MediaPlayer.SEEK_CLOSEST) }
-            p.setOnSeekCompleteListener {
-                it.start()
-                handler.post(tick)
-            }
-            p.setOnCompletionListener { finish() }
-            p.setOnErrorListener { _, _, _ ->
-                fail()
-                true
-            }
-            p.prepareAsync()
-        } catch (e: Exception) {
-            fail()
+        val done = { problem: Int? ->
+            if (problem != null) toast(problem)
+            finish()
         }
-    }
-
-    private fun fail() {
-        toast(R.string.play_failed)
-        finish()
+        val fresh = when (store.source) {
+            Source.FILE -> FilePlayer(this, handler, store.track, store.passage, done)
+            Source.YOUTUBE -> {
+                val at = intent?.getLongExtra(LAUNCHED_AT, 0) ?: 0
+                val launch = if (at == 0L) null else YouTubePlayer.Launch(at, intent?.getStringExtra(PREVIOUS_TITLE))
+                YouTubePlayer(this, handler, store, launch, done)
+            }
+        }
+        player = fresh
+        setPlaying(true)
+        fresh.start()
     }
 
     private fun finish() {
@@ -117,11 +64,8 @@ class EpicService : Service() {
     }
 
     private fun release() {
-        handler.removeCallbacks(tick)
-        player?.release()
+        player?.stop()
         player = null
-        focus?.let { audio.abandonAudioFocusRequest(it) }
-        focus = null
         if (playing) setPlaying(false)
     }
 
@@ -154,8 +98,8 @@ class EpicService : Service() {
 
     companion object {
         private const val CHANNEL = "epic"
-        private const val TICK_MS = 20L
-        private const val FADE_MS = 300
+        const val LAUNCHED_AT = "launched_at"
+        const val PREVIOUS_TITLE = "previous_title"
 
         /** Чи грає уривок зараз. Читати й міняти лише в головному потоці. */
         var playing = false
@@ -165,5 +109,14 @@ class EpicService : Service() {
         var onChange: (() -> Unit)? = null
 
         fun intent(context: Context) = Intent(context, EpicService::class.java)
+
+        /** Дотик до кнопки в застосунку: заграти або зупинити. */
+        fun toggle(context: Context) {
+            if (Store(context).source == Source.YOUTUBE && !playing) {
+                context.startActivity(LaunchActivity.intent(context))
+            } else {
+                context.startForegroundService(intent(context))
+            }
+        }
     }
 }
