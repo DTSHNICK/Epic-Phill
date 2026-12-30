@@ -52,8 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: google_apis, api: 36, branch: screenshots }
-          - { target: default, api: 35, branch: screenshots-fake-music }
+          - { target: google_apis, api: 36 }
+          - { target: default, api: 35 }
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -85,12 +85,12 @@ jobs:
 
       # Знімки екрана йдуть в окрему гілку, їх показує README
       - name: Зберегти знімки екрана
-        if: always()
+        if: matrix.target == 'google_apis'
         run: |
           cd shots
-          git init -q -b "${{ matrix.branch }}"
+          git init -q -b "screenshots"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -q -m "Знімки екрана зі збірки ${{ github.run_number }}"
-          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${{ matrix.branch }}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "screenshots"

@@ -53,7 +53,7 @@ def tap(pattern, wait=20, required=True):
 
 
 def playing():
-    return "isForeground=true" in adb("shell", "dumpsys", "activity", "services", APP)
+    return "isForeground=true" in adb("shell", "dumpsys", "activity", "services", f"{APP}/.EpicService")
 
 
 def expect_youtube(what, opens):
@@ -168,9 +168,7 @@ adb("logcat", "-c")
 if real:
     # Без облікового запису пісня може не заграти, тож тут лише дивимося, що відбувається
     tap("^Зіграти епічний уривок$")
-    for i in range(4):
-        time.sleep(8)
-        shot(f"9-youtube-real-{i}")
+    time.sleep(20)
     print(adb("shell", "dumpsys", "media_session"))
     print(adb("logcat", "-d", "-s", "ActivityTaskManager:I"))
 else:

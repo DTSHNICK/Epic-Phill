@@ -2,6 +2,12 @@
 
 Застосунок для Android з однією великою кнопкою. Настав епічний момент, ви натискаєте, і грає ваш уривок пісні: той самий барабанний вступ з In the Air Tonight або будь-що інше.
 
+<p>
+  <img src="https://raw.githubusercontent.com/DTSHNICK/Epic-Phill/screenshots/3-ready.png" width="220" alt="Велика кнопка ЕПІК">
+  <img src="https://raw.githubusercontent.com/DTSHNICK/Epic-Phill/screenshots/4-tuning.png" width="220" alt="Вибір уривка">
+  <img src="https://raw.githubusercontent.com/DTSHNICK/Epic-Phill/screenshots/8-youtube-ready.png" width="220" alt="YouTube Music як джерело">
+</p>
+
 ## Музики тут немає
 
 Запис пісні належить її правовласникам, тому ні в коді, ні в APK його немає. Ви вибираєте власний аудіофайл на телефоні. Застосунок робить собі копію, вона лежить лише в телефоні, а дозволу на інтернет застосунок не має. Або пісню грає YouTube Music, встановлений на телефоні: тоді звук іде з нього, а «Епічний момент» лише перемотує і ставить на паузу.
@@ -32,7 +38,7 @@
 
 ## Збірка
 
-Кожен push у `main` запускає GitHub Actions: тести, APK у Releases, а потім перевірка на емуляторі Android 16. Замість YouTube Music там працює несправжній плеєр із `ci/fakemusic`. Локально: `./gradlew assembleRelease`.
+Кожен push у `main` запускає GitHub Actions: тести, APK у Releases, а потім перевірка на емуляторі Android 16. Справжній YouTube Music там потребує входу, тому керування ним перевіряється на несправжньому плеєрі з `ci/fakemusic`. Локально: `./gradlew assembleRelease`.
 
 ## Підпис
 
