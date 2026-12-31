@@ -30,14 +30,11 @@ class EpicWidget : AppWidgetProvider() {
                 context.getString(if (playing) R.string.stop else R.string.play_epic)
             )
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            val store = Store(context)
-            val tap = when {
-                playing -> PendingIntent.getForegroundService(context, 1, EpicService.intent(context), flags)
-                // Поки пісні або доступу немає, віджет відкриває застосунок
-                !store.ready -> PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), flags)
-                store.source == Source.YOUTUBE ->
-                    PendingIntent.getActivity(context, 3, LaunchActivity.intent(context), flags)
-                else -> PendingIntent.getForegroundService(context, 1, EpicService.intent(context), flags)
+            // Поки пісню не вибрано, віджет відкриває застосунок
+            val tap = if (Store(context).ready) {
+                PendingIntent.getForegroundService(context, 1, EpicService.intent(context), flags)
+            } else {
+                PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), flags)
             }
             views.setOnClickPendingIntent(R.id.button, tap)
             return views

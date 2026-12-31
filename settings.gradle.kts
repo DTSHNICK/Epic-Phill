@@ -14,7 +14,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "EpicMoment"
 include(":app")
-
-// Несправжній YouTube Music для перевірки на емуляторі, у застосунок не входить
-include(":fakemusic")
-project(":fakemusic").projectDir = file("ci/fakemusic")

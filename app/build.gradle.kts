@@ -17,14 +17,6 @@ android {
         versionName = "1.0.$runNumber"
     }
 
-    // browser: без доступу до сповіщень, інакше Play Protect не дає ставити APK з браузера.
-    // youtube: ще й керує YouTube Music, тому ставиться через adb.
-    flavorDimensions += "source"
-    productFlavors {
-        create("browser") { dimension = "source" }
-        create("youtube") { dimension = "source" }
-    }
-
     signingConfigs {
         // Цей ключ відкритий для всіх, див. розділ «Підпис» у README.
         // Він потрібен, щоб нові збірки ставилися поверх старих.

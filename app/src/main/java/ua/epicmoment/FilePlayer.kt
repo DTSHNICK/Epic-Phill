@@ -9,14 +9,14 @@ import android.os.Handler
 import android.os.PowerManager
 import java.io.File
 
-/** Уривок із файла, який лежить у застосунку. */
+/** Грає уривок. Коли він скінчився сам або не вдався, викликає done: null або рядок із причиною. */
 class FilePlayer(
     private val context: Context,
     private val handler: Handler,
     private val track: File,
     private val passage: Passage,
     private val done: (Int?) -> Unit,
-) : EpicPlayer {
+) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
@@ -34,7 +34,7 @@ class FilePlayer(
         }
     }
 
-    override fun start() {
+    fun start() {
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -74,7 +74,8 @@ class FilePlayer(
         }
     }
 
-    override fun stop() {
+    /** Зупиняє гру і звільняє все. done після цього не викликається. */
+    fun stop() {
         handler.removeCallbacks(tick)
         player?.release()
         player = null

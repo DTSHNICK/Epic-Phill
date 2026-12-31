@@ -1,4 +1,4 @@
-"""Перевірка на емуляторі: файл, велика кнопка, віджет і керування YouTube Music (несправжнім)."""
+"""Перевірка на емуляторі: вибір файла, велика кнопка, віджет на головному екрані."""
 import os
 import re
 import subprocess
@@ -56,24 +56,6 @@ def playing():
     return "isForeground=true" in adb("shell", "dumpsys", "activity", "services", f"{APP}/.EpicService")
 
 
-def expect_youtube(what, opens):
-    """YouTube Music має перейти на 3:40 і стати на паузу в кінці уривка."""
-    until = time.time() + PASSAGE + 25
-    log = ""
-    while time.time() < until and "pause" not in log:
-        time.sleep(1)
-        log = adb("logcat", "-d", "-s", "FakeMusic:I")
-    shot(f"youtube-{what}")
-    print(log)
-    assert ("search" in log) == opens, f"{what}: YouTube Music {'не відкрився' if opens else 'відкрився даремно'}"
-    assert re.findall(r"seek (\d+)", log) == ["220000"], f"{what}: перемотка не та"
-    paused = int(re.search(r"pause (\d+)", log).group(1))
-    assert 236_000 <= paused < 236_800, f"{what}: пауза на {paused}"
-    time.sleep(1)
-    assert not playing(), f"{what}: служба не завершилася"
-    adb("logcat", "-c")
-
-
 def expect_passage(what):
     """Уривок має почати грати і сам зупинитися приблизно через PASSAGE секунд."""
     began = time.time()
@@ -96,9 +78,8 @@ def expect_passage(what):
     assert abs(took - PASSAGE) < 4, f"{what}: тривалість {took:.1f} с замість {PASSAGE}"
 
 
-apk, with_youtube, song, fake = sys.argv[1:5]
+apk, song = sys.argv[1:3]
 adb("install", "-r", apk)
-assert "SessionAccess" not in adb("shell", "dumpsys", "package", APP), "звичайний APK просить доступ до сповіщень"
 adb("push", song, "/sdcard/Download/tone.mp3")
 adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary", check=False)
 adb("logcat", "-c")
@@ -106,7 +87,6 @@ adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 time.sleep(3)
 shot("1-empty")
-assert not find("^YouTube Music$"), "у звичайному APK видно YouTube Music"
 
 tap("^Вибрати файл$")
 time.sleep(4)
@@ -146,41 +126,6 @@ assert playing(), "віджет не запустив уривок удруге"
 tap("^СТОП$")
 time.sleep(2)
 assert not playing(), "другий дотик не зупинив уривок"
-
-# Збірка з YouTube Music стає поверх звичайної і зберігає пісню та віджет
-adb("install", "-r", with_youtube)
-YTM = "com.google.android.apps.youtube.music"
-real = "package:" in adb("shell", "pm", "path", YTM, check=False)
-print("YouTube Music:", "справжній" if real else "несправжній")
-if not real:
-    adb("install", "-r", fake)
-adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-time.sleep(2)
-adb("shell", "input", "swipe", "500", "600", "500", "2200")
-tap("^YouTube Music$")
-time.sleep(1)
-shot("7-youtube-access")
-if not find("^Дати доступ$"):
-    raise SystemExit("немає кнопки доступу")
-adb("shell", "input", "keyevent", "HOME")
-adb("shell", "cmd", "notification", "allow_listener", f"{APP}/{APP}.SessionAccess")
-adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-time.sleep(2)
-shot("8-youtube-ready")
-adb("logcat", "-c")
-if real:
-    # Без облікового запису пісня може не заграти, тож тут лише дивимося, що відбувається
-    tap("^Зіграти епічний уривок$")
-    time.sleep(20)
-    print(adb("shell", "dumpsys", "media_session"))
-    print(adb("logcat", "-d", "-s", "ActivityTaskManager:I"))
-else:
-    tap("^Зіграти епічний уривок$")
-    expect_youtube("button", opens=True)
-    adb("shell", "input", "keyevent", "HOME")
-    time.sleep(2)
-    tap("^Зіграти епічний уривок$")
-    expect_youtube("widget", opens=False)
 
 crashes = adb("logcat", "-d", "-b", "crash")
 assert APP not in crashes, crashes

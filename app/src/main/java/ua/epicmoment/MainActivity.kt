@@ -18,16 +18,12 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
-import android.provider.Settings
-import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -42,16 +38,8 @@ class MainActivity : Activity() {
 
     private lateinit var epic: EpicButton
     private lateinit var hint: TextView
-    private lateinit var fileTab: TextView
-    private lateinit var youtubeTab: TextView
-    private lateinit var fileBox: View
     private lateinit var songName: TextView
     private lateinit var pick: TextView
-    private lateinit var youtubeBox: View
-    private lateinit var query: EditText
-    private lateinit var youtubeNote: TextView
-    private lateinit var youtubeAccess: View
-    private lateinit var finder: View
     private lateinit var passageCard: View
     private lateinit var seek: SeekBar
     private lateinit var position: TextView
@@ -84,15 +72,11 @@ class MainActivity : Activity() {
             if (EpicService.playing) stopPreview()
             render()
         }
-        // Доступ могли щойно дати або забрати в налаштуваннях
-        EpicWidget.refresh(this)
         render()
     }
 
     override fun onStop() {
         EpicService.onChange = null
-        saveQuery()
-        EpicWidget.refresh(this)
         releasePreview()
         super.onStop()
     }
@@ -104,8 +88,6 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(16), dp(16), dp(16), dp(32))
-            // Щоб поле пошуку не відкривало клавіатуру одразу після запуску
-            isFocusableInTouchMode = true
         }
 
         epic = EpicButton(this).apply { setOnClickListener { onEpic() } }
@@ -125,13 +107,10 @@ class MainActivity : Activity() {
 
         return ScrollView(this).apply {
             isFillViewport = true
-            clipToPadding = false
             addView(column)
             // Android 15 і новіші малюють застосунок під системними смугами
             if (Build.VERSION.SDK_INT >= 35) setOnApplyWindowInsetsListener { view, insets ->
-                val bars = insets.getInsets(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
-                )
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
                 insets
             }
@@ -140,51 +119,13 @@ class MainActivity : Activity() {
 
     private fun buildSongCard(): View {
         val card = card(R.string.song)
-        fileTab = button(R.string.source_file) { choose(Source.FILE) }
-        youtubeTab = button(R.string.source_youtube) { choose(Source.YOUTUBE) }
-        card.addView(LinearLayout(this).apply {
-            addView(fileTab, weighted(right = 4))
-            addView(youtubeTab, weighted(left = 4))
-            show(this, store.hasYouTube)
-        }, params(bottom = 16))
-
         songName = text(17f, R.color.text).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }
+        card.addView(songName, params(bottom = 12))
         pick = button(filled = true) { pickSong() }
-        fileBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(songName, params(bottom = 12))
-            addView(pick, params())
-        }
-        card.addView(fileBox, params())
-
-        query = EditText(this).apply {
-            setText(store.query)
-            setHint(R.string.youtube_hint)
-            setTextColor(getColor(R.color.text))
-            setHintTextColor(getColor(R.color.text_dim))
-            textSize = 17f
-            minHeight = dp(48)
-            isSingleLine = true
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            imeOptions = EditorInfo.IME_ACTION_DONE
-        }
-        youtubeNote = text(14f, R.color.text_dim)
-        youtubeAccess = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(button(R.string.youtube_grant, filled = true) { openAccess() }, params(bottom = 12))
-            addView(text(14f, R.color.text_dim).apply { setText(R.string.youtube_blocked) }, params(bottom = 8))
-            addView(button(R.string.youtube_app_info) { openAppInfo() }, params())
-        }
-        youtubeBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(query, params(bottom = 8))
-            addView(youtubeNote, params(bottom = 12))
-            addView(youtubeAccess, params())
-        }
-        card.addView(youtubeBox, params())
+        card.addView(pick, params())
         return card
     }
 
@@ -211,18 +152,13 @@ class MainActivity : Activity() {
             })
         }
         listen = button(R.string.listen) { togglePreview() }
-        // Шукати місце на слух можна лише у своєму файлі
-        finder = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(position, params())
-            addView(seek, params(bottom = 4))
-            addView(listen, params(bottom = 8))
-            addView(LinearLayout(context).apply {
-                addView(button(R.string.start_here) { change { withStart(seek.progress) } }, weighted(right = 4))
-                addView(button(R.string.end_here) { change { withEnd(seek.progress) } }, weighted(left = 4))
-            }, params(bottom = 16))
-        }
-        card.addView(finder, params())
+        card.addView(position, params())
+        card.addView(seek, params(bottom = 4))
+        card.addView(listen, params(bottom = 8))
+        card.addView(LinearLayout(this).apply {
+            addView(button(R.string.start_here) { change { withStart(seek.progress) } }, weighted(right = 4))
+            addView(button(R.string.end_here) { change { withEnd(seek.progress) } }, weighted(left = 4))
+        }, params(bottom = 16))
 
         startValue = value()
         endValue = value()
@@ -258,33 +194,15 @@ class MainActivity : Activity() {
 
     private fun render() {
         val ready = store.ready
-        val youtube = store.source == Source.YOUTUBE
         epic.playing = EpicService.playing
         epic.alpha = if (ready) 1f else 0.45f
         hint.setText(
             when {
+                !ready -> R.string.hint_pick
                 EpicService.playing -> R.string.hint_playing
-                ready -> R.string.hint_ready
-                youtube && YouTubeMusic.installed(this) && query.text.isNotBlank() -> R.string.hint_access
-                else -> R.string.hint_pick
+                else -> R.string.hint_ready
             }
         )
-        mark(fileTab, !youtube)
-        mark(youtubeTab, youtube)
-        show(fileBox, !youtube)
-        show(youtubeBox, youtube)
-        show(passageCard, youtube || ready)
-        show(finder, !youtube)
-        if (youtube) renderYouTube() else renderFile(ready)
-        if (youtube || ready) {
-            val p = store.passage
-            startValue.text = Passage.format(p.start)
-            endValue.text = Passage.format(p.end)
-            length.text = getString(R.string.length, Passage.format(p.length))
-        }
-    }
-
-    private fun renderFile(ready: Boolean) {
         songName.text = if (ready) store.name else getString(R.string.song_none)
         pick.setText(
             when {
@@ -294,35 +212,16 @@ class MainActivity : Activity() {
             }
         )
         pick.isEnabled = !copying
+        passageCard.visibility = if (ready) View.VISIBLE else View.GONE
         if (ready) {
             val p = store.passage
             if (seek.max != p.duration) seek.max = p.duration
+            startValue.text = Passage.format(p.start)
+            endValue.text = Passage.format(p.end)
+            length.text = getString(R.string.length, Passage.format(p.length))
             if (preview == null) showPosition(p.start)
         }
         listen.setText(if (preview?.isPlaying == true) R.string.pause else R.string.listen)
-    }
-
-    private fun renderYouTube() {
-        val installed = YouTubeMusic.installed(this)
-        val allowed = YouTubeMusic.allowed(this)
-        youtubeNote.setText(
-            when {
-                !installed -> R.string.youtube_missing
-                !allowed -> R.string.youtube_why
-                else -> R.string.youtube_ok
-            }
-        )
-        show(youtubeAccess, installed && !allowed)
-    }
-
-    private fun show(view: View, visible: Boolean) {
-        view.visibility = if (visible) View.VISIBLE else View.GONE
-    }
-
-    private fun mark(tab: TextView, selected: Boolean) {
-        tab.isSelected = selected
-        tab.background = rounded(if (selected) R.color.text else R.color.chip, 16)
-        tab.setTextColor(getColor(if (selected) R.color.night else R.color.text))
     }
 
     private fun showPosition(ms: Int) {
@@ -337,43 +236,8 @@ class MainActivity : Activity() {
     // region Дії
 
     private fun onEpic() {
-        saveQuery()
-        when {
-            EpicService.playing || store.ready -> EpicService.toggle(this)
-            copying -> Unit
-            store.source == Source.FILE -> pickSong()
-            YouTubeMusic.installed(this) && !YouTubeMusic.allowed(this) -> openAccess()
-        }
-    }
-
-    private fun choose(source: Source) {
-        if (store.source == source || copying) return
-        if (EpicService.playing) stopService(EpicService.intent(this))
-        releasePreview()
-        saveQuery()
-        store.source = source
-        EpicWidget.refresh(this)
-        render()
-    }
-
-    private fun saveQuery() {
-        store.query = query.text.toString()
-    }
-
-    private fun openAccess() = open(
-        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-    )
-
-    private fun openAppInfo() = open(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-    )
-
-    private fun open(settings: Intent) {
-        try {
-            startActivity(settings)
-        } catch (e: ActivityNotFoundException) {
-            toast(R.string.youtube_blocked)
-        }
+        if (copying) return
+        if (store.ready) startForegroundService(EpicService.intent(this)) else pickSong()
     }
 
     private fun change(edit: Passage.() -> Passage) {

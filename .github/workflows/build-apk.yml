@@ -26,35 +26,26 @@ jobs:
       - name: Тести і збірка
         run: |
           chmod +x gradlew
-          ./gradlew testBrowserReleaseUnitTest :app:assembleRelease :fakemusic:assembleDebug --no-daemon
-          cp app/build/outputs/apk/browser/release/app-browser-release.apk epic-moment.apk
-          cp app/build/outputs/apk/youtube/release/app-youtube-release.apk epic-moment-youtube.apk
-          cp ci/fakemusic/build/outputs/apk/debug/fakemusic-debug.apk fakemusic.apk
+          ./gradlew testReleaseUnitTest assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk epic-moment.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: "*.apk"
+          path: epic-moment.apk
 
       - name: Викласти APK у Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" epic-moment.apk epic-moment-youtube.apk \
+          gh release create "v1.0.${{ github.run_number }}" epic-moment.apk \
             --title "Епічний момент 1.0.${{ github.run_number }}" \
-            --notes "epic-moment.apk ставиться прямо з телефона. epic-moment-youtube.apk ще й керує YouTube Music, його ставте через adb. Коміт ${{ github.sha }}" \
+            --notes "Автоматична збірка з коміту ${{ github.sha }}" \
             --latest
 
-  # Ставить APK на емулятор і натискає кнопку та віджет, як це робила б людина.
-  # На google_apis є справжній YouTube Music, на default його замінює ci/fakemusic
+  # Ставить APK на емулятор Android 16 і натискає кнопку та віджет, як це робила б людина.
   emulator:
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { target: google_apis, api: 36 }
-          - { target: default, api: 35 }
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -78,20 +69,19 @@ jobs:
 
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
-          target: ${{ matrix.target }}
+          api-level: 36
+          target: google_apis
           arch: x86_64
           profile: pixel_6
-          script: python3 ci/smoke.py epic-moment.apk epic-moment-youtube.apk tone.mp3 fakemusic.apk
+          script: python3 ci/smoke.py epic-moment.apk tone.mp3
 
       # Знімки екрана йдуть в окрему гілку, їх показує README
       - name: Зберегти знімки екрана
-        if: matrix.target == 'google_apis'
         run: |
           cd shots
-          git init -q -b "screenshots"
+          git init -q -b screenshots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -q -m "Знімки екрана зі збірки ${{ github.run_number }}"
-          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "screenshots"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
